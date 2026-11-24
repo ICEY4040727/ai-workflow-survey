@@ -1,0 +1,14 @@
+{
+  // Static preview of the survey report. Bound to loopback only.
+  // autoVerify is off: the page is 18.6 MB, re-verifying after every edit would waste tokens.
+  "version": "0.0.1",
+  "autoVerify": false,
+  "configurations": [
+    {
+      "name": "survey-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"],
+      "port": 8765
+    }
+  ]
+}
