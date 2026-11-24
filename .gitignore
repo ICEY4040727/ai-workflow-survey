@@ -1,2 +1,4 @@
 # Local preview server config often contains project-specific launch flags; keep only if intentionally reviewed.
 # .claude/launch.json is intentionally tracked: it has no secrets.
+
+.claude/worktrees/
