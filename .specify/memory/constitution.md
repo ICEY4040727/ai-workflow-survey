@@ -1,50 +1,39 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Multi-Debate Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. 网关无关
+所有模型调用走用户指定的 OpenAI 兼容端点（本机 Magpie、中转站、官方 API 均可），工具不绑定任何一家厂商，不内嵌 API key。
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. 界面优先
+功能以独立桌面界面暴露，且逻辑与 UI 框架解耦：协议/终局/事件核心是纯逻辑，可被图形界面（Tauri）与测试共同消费。不维护独立的 Python/CLI 参考实现，避免第三语言带来的文档与代码漂移。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. 结构化产出
+每一轮每个代理的作答、批评与终局都以结构化 JSONL 落盘，可回放、可审计、可统计一致性。
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. 测试优先
+核心编排逻辑（轮次推进、可见性拼接、终局分流、重试）必须有单元测试先行；网关调用用注入的假客户端测，不打真实网络。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. 简单可观测
+不为「通用多代理框架」过度设计：不做插件系统、不做分布式；为多模型辩论的二维交锋提供一屏可视的桌面工作台。并发、超时、token 用量都要可见。
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. 凭证卫生
+API key 只存操作系统凭据库（`keyring`：Windows Credential Manager / macOS Keychain / Linux Secret Service），不写入日志、不进 argv、不进前端渲染层、不进落盘的对话记录。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VII. Windows 可运行
+默认目标平台含 Windows（当前开发机），路径、编码、并发都按跨平台写；软件安装位置遵循用户全局约定。
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Additional Constraints
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- 默认形态：Tauri（Rust 壳）+ Bun（TypeScript 核心/前端，Preact 视图），核心逻辑框架无关、可注入离线测试；不维护独立的 Python/CLI 实现。
+- Rust 侧仅依赖 `tauri` / `reqwest` / `keyring`（key 存系统凭据库）/ `tokio-util`（取消令牌），TS 侧 `zod` + Vite + Preact；**重试与指数退避唯一归属 `src/core/orchestrator.ts`，Rust 网络层只做单次请求与错误分类**。
+- 模型端点由用户在桌面壳配置（多端点并存，spec FR-004）；key 只经由 Rust 壳安全存储，不进前端、不进 event 流、不进 argv。
+- 辩论逻辑忠实于 Du et al. 2023：第 0 轮独立作答，后续轮自我修订，数学题多数投票、开放题合成终局。
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+## Development Workflow
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- 中大型改动先过 Spec-Kit（spec → plan → tasks）。
+- 交付前跑 `bun run core:test` + `cargo test`，并至少完成一条 quickstart 里的真实端点冒烟（或注入 FakeTransport 的等价场景）。
+- 复杂度要有理由：每个模块回答「为什么需要它」。
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
