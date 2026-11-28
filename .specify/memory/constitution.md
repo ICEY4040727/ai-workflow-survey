@@ -9,7 +9,7 @@
 功能以独立桌面界面暴露，且逻辑与 UI 框架解耦：协议/终局/事件核心是纯逻辑，可被图形界面（Tauri）与测试共同消费。不维护独立的 Python/CLI 参考实现，避免第三语言带来的文档与代码漂移。
 
 ### III. 结构化产出
-每一轮每个代理的作答、批评与终局都以结构化 JSONL 落盘，可回放、可审计、可统计一致性。
+每一轮每个代理的作答、批评与终局都以结构化 JSONL 落盘，可回放、可审计、可统计一致性，实时渲染与历史回放消费同一套事件流。
 
 ### IV. 测试优先
 核心编排逻辑（轮次推进、可见性拼接、终局分流、重试）必须有单元测试先行；网关调用用注入的假客户端测，不打真实网络。
@@ -26,14 +26,14 @@ API key 只存操作系统凭据库（`keyring`：Windows Credential Manager / m
 ## Additional Constraints
 
 - 默认形态：Tauri（Rust 壳）+ Bun（TypeScript 核心/前端，Preact 视图），核心逻辑框架无关、可注入离线测试；不维护独立的 Python/CLI 实现。
-- Rust 侧仅依赖 `tauri` / `reqwest` / `keyring`（key 存系统凭据库）/ `tokio-util`（取消令牌），TS 侧 `zod` + Vite + Preact；**重试与指数退避唯一归属 `src/core/orchestrator.ts`，Rust 网络层只做单次请求与错误分类**。
+- 保持最小依赖面：不引入厂商 AI SDK、重型多智能体框架或重型前端框架；底层优先选用轻量原生网络、系统凭据库（keyring）与轻量视图库（Preact）；**重试与指数退避唯一归属 `src/core/orchestrator.ts`，Rust 网络层只做单次请求与错误分类**。
 - 模型端点由用户在桌面壳配置（多端点并存，spec FR-004）；key 只经由 Rust 壳安全存储，不进前端、不进 event 流、不进 argv。
 - 辩论逻辑忠实于 Du et al. 2023：第 0 轮独立作答，后续轮自我修订，数学题多数投票、开放题合成终局。
 
 ## Development Workflow
 
 - 中大型改动先过 Spec-Kit（spec → plan → tasks）。
-- 交付前跑 `bun run core:test` + `cargo test`，并至少完成一条 quickstart 里的真实端点冒烟（或注入 FakeTransport 的等价场景）。
+- 交付前跑 `bun run core:test` + `cargo test --manifest-path src-tauri/Cargo.toml`，并至少完成一条 quickstart 里的真实端点冒烟（或注入 FakeTransport 的等价场景）。
 - 复杂度要有理由：每个模块回答「为什么需要它」。
 
 **Version**: 1.0.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28

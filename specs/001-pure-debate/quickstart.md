@@ -73,7 +73,7 @@ FakeTransport 注入：
 - 2 个席位连续失败 → 活跃 < 2 → 顶栏非阻塞告警「活跃代理不足，已提前终局」，用存活者走终局。
 - 辩论中点「停止辩论」→ 对每个在飞 turn 调用 `cancel_request(request_id)`，**立即断开 HTTP**（不空等 120s）；已完成的发言与 JSONL 完整保留；主动取消**不写** `turn.error`。
 
-（对应 US4 场景 1–3，均可由 `bun run core:test` 覆盖；取消的 Rust 侧断连由 `cargo test` 覆盖。）
+（对应 US4 场景 1–3，均可由 `bun run core:test` 覆盖；取消的 Rust 侧断连由 `cargo test --manifest-path src-tauri/Cargo.toml` 覆盖。）
 
 ## 场景 7：回放一致性（SC-003）
 
