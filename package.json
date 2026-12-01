@@ -1,0 +1,27 @@
+{
+  "name": "debate-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Debate Studio — a Tauri 2 desktop workbench for Multi-Agent Debate",
+  "workspaces": [
+    "web"
+  ],
+  "dependencies": {
+    "zod": "^3.24.0"
+  },
+  "scripts": {
+    "dev": "bunx --cwd web vite --config vite.config.ts",
+    "build": "bunx --cwd web vite build --config vite.config.ts",
+    "preview": "bunx --cwd web vite preview --config vite.config.ts",
+    "core:test": "bun test src/core web/src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check:secrets": "bun run scripts/check-secrets.ts",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}

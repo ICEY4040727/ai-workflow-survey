@@ -1,4 +1,32 @@
 # Local preview server config often contains project-specific launch flags; keep only if intentionally reviewed.
 # .claude/launch.json is intentionally tracked: it has no secrets.
 
+# Worktrees created by agent sessions
 .claude/worktrees/
+
+# JavaScript / Bun
+node_modules/
+dist/
+*.log
+.env
+.env.*
+*.local
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+*.rs.bk
+
+# Local debate records (if runs_dir is pointed inside the repo)
+runs/
+
+# Smoke harness output: runs recorded by the ego/IPC-shim smoke rounds (T053 scans these)
+smoke-runs/
+
+# Ad-hoc browser smoke scripts (kept in Temp, not the repo); see quickstart T056/T057
+smoke-scripts/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp

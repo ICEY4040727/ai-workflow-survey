@@ -96,3 +96,56 @@ cargo test --manifest-path src-tauri/Cargo.toml   # Rust 壳：network 单次请
 - key 只存在桌面壳的 `keyring` 系统凭据库（Windows Credential Manager / macOS Keychain），前端、JSONL、导出、日志均零接触（FR-011）。
 - 与 claude-council 插件无关：本工具不读也不写 `~/.claude/plugins/...`；Magpie 只是可选的网关之一。
 - Windows 下默认 `app_data_dir()` 在 `C:\Users\<user>\AppData\Roaming\<app>`；不想把记录放 C 盘，就在设置里把 `runs_dir` 改到 D 盘。
+
+---
+
+## T056 / T057 执行记录（2026-11-30）
+
+冒烟环境：smoke 壳（`127.0.0.1:8901`，Tauri IPC shim + 真实 TauriTransport）+ 真网关 passthrough（本机 Magpie `http://127.0.0.1:3425/v1`，**无密钥**）。UI 走真实 IPC，FakeTransport 仅在 `core:test` 内注入。
+
+| 场景 | 结果 | 证据 |
+|------|------|------|
+| 1 零配置门槛 | ✅ | 端点清空后「开始辩论」置灰，`start-hint` 显示「请先保存至少一个端点。」；保存 `magpie` / `http://127.0.0.1:3425/v1/`（无密钥）成功，行内标记「无密钥」。见下方文案偏差。 |
+| 2 Dry Run | ✅ | 3 席位表 + system prompt 模板；`chat` 调用数 0。 |
+| 3 FakeTransport 离线 | ✅ | `core:test` 88 pass / 0 fail / 527 expects / 9 files / 201ms（含重试、淘汰、提前终局、取消、key 零泄漏）。 |
+| 4 真网关 math 投票 | ✅ | 3 席 × `group/never-stuck` × 2 轮 → verdict；耗时 **7605ms**（SC-002 < 2 分钟）；JSONL 11 行 = 1 start + 9 turn.ok + 1 verdict；`api_key` / `Bearer sk-` / `authorization` 全文 **0 命中**。 |
+| 5 开放共识 + 重裁决 | ✅ | 0 轮预跑 → 「改用开放模式综合」→ 开放共识 + `judge_fallback` 徽标 + 共同结论/真实分歧两块；「重新综合」再追加 1 条 judge 消息，席位 chat 不重跑；JSONL turns=3、verdicts=3。 |
+| 6 单点重试/淘汰/停止 | ✅ | `core:test` + `cargo test` 覆盖（US4 场景 1–3 + Rust cancel 断连）。 |
+| 7 回放一致性 | ✅ | 重新加载 → 历史 → 点选最新记录：verdict 文本、mode、turnOk 与实时一致；`chat` 调用数 0（回放不发请求）。综合场回放同样还原 fallback 徽标与两块结构。 |
+| 8 全量测试 | ✅ | `core:test` 88 pass；`cargo test` 46 passed（3 suites）。SC-004 ≥10 核心用例达标。 |
+
+### 文案偏差（不影响验收，记录备查）
+
+quickstart 场景 1 预期为「至少配置 1 个可用端点 / 至少 2 个代理席位」双原因提示；实际 `disabledReasonFor`（`web/src/App.tsx`）返回**单一最高优先级原因**：默认 3 席已满足席位门槛，因此零配置时只显示「请先保存至少一个端点。」席位 < 2 时才显示「至少需要 2 个席位」。行为符合 US1 场景 3 的意图（置灰 + 可读原因），不回填修复。
+
+### SC-002 实测
+
+真网关 3 代理 × 2 轮 math 投票：**7.6 秒**（上限 120 秒），9/9 turn.ok，0 error，顶栏无告警。
+
+### 凭据巡检
+
+`bun run check:secrets` 扫描 `smoke-runs/` 11 个文件，`api_key` / `Authorization` / `Bearer sk-` **0 命中**（T053）。
+
+---
+
+## T058 发布物验收（2026-11-30，SC-001）
+
+`bun run tauri build`（release，2m 03s 编译 + 打包），产物：
+
+| 产物 | 体积 | 上限 |
+|------|------|------|
+| `bundle/msi/Debate Studio_0.1.0_x64_en-US.msi` | **4.14 MiB** | < 20 MB |
+| `bundle/nsis/Debate Studio_0.1.0_x64-setup.exe` | **2.88 MiB** | < 20 MB |
+
+冷启动：直接启动 `target/release/debate-studio.exe`，从 `Start-Process` 到原生窗口出现（标题 `Debate Studio`）**700 ms**（上限 2 秒），进程稳定运行。dev 模式（Vite + debug 构建）不作为验收依据。
+
+**SC-001 达标**：安装包 4.14 MiB ≪ 20 MB，冷启动 0.7s ≪ 2s。
+
+## T059 依赖与重试审计（2026-11-30）
+
+全局检索结论（已写入 [README.md](../../../README.md) 「依赖与重试审计」）：
+
+- `src-tauri/Cargo.toml`：tauri 2、reqwest 0.12（rustls-tls）、tokio、keyring 3（windows-native / apple-native）。无厂商 AI SDK、无 stronghold、无重型框架。
+- `web/package.json` / 根 `package.json`：preact、zod、@tauri-apps/api、vite、typescript。无 openai / anthropic / google 等厂商 SDK。
+- 重试与指数退避只出现在 `src/core/orchestrator.ts`（`BACKOFF_BASE_MS` / `maxRetries` / `retryTurn`）；`src-tauri/src/network.rs` 注释与实现均为单次请求（`Perform one chat request. No loop, no sleep, no retry.`），400/4xx 不重试。
+- 全局 `openai|anthropic|langchain|stronghold` 检索仅命中 `network.rs` 的注释与测试 URL（OpenAI 兼容路径示例），非 SDK 依赖。

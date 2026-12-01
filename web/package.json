@@ -1,0 +1,15 @@
+{
+  "name": "debate-studio-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
+    "preact": "^10.25.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.0",
+    "vite": "^6.0.0"
+  }
+}
